@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Hệ thống Quản trị Anti-FakeCall</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: sans-serif; background-color: #f1f5f9; padding: 20px; margin: 0; }
+        .card { background: white; border-radius: 12px; padding: 24px; max-width: 1250px; margin: 0 auto; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #cbd5e1; font-size: 14px; text-align: left; }
+        th { background: #0284c7; color: white; }
+        .badge-pass { background: #fef3c7; color: #92400e; padding: 3px 6px; border-radius: 4px; font-family: monospace; font-weight: bold; }
+        .btn { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; margin-bottom: 2px; }
+        .btn-edit { background: #f59e0b; color: white; }
+        .btn-del { background: #ef4444; color: white; }
+        .btn-logout { background: #dc2626; color: white; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header-bar">
+        <h2 style="color: #0369a1; margin: 0;">🛡️ Bảng Điều Khiển Hệ Thống Chống Lừa Đảo Giọng Nói</h2>
+        <a href="/admin/logout" class="btn-logout">Đăng xuất Admin</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Họ và Tên</th>
+                <th>Tài khoản</th>
+                <th>Mật khẩu</th>
+                <th>Tên người thân</th>
+                <th>SĐT người thân</th>
+                <th>Mẫu Voice (.wav)</th>
+                <th>Thao tác Quản trị</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in data %}
+            <tr>
+                <td><strong>{{ item.full_name }}</strong></td>
+                <td>{{ item.username }}</td>
+                <td>
+                    <span class="badge-pass">{{ item.password }}</span>
+                    <button class="btn btn-edit" onclick="editPassword('{{ item.username }}')">✏ Sửa</button>
+                </td>
+                <td>{{ item.relative_name or "Chưa có" }}</td>
+                <td>
+                    {{ item.relative_phone or "Chưa có" }}
+                    {% if item.relative_phone %}
+                    <button class="btn btn-edit" onclick="editPhone('{{ item.username }}', '{{ item.relative_phone }}')">✏ Đổi SĐT</button>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.audio_path %}
+                        <audio controls style="height:32px;">
+                            <source src="/uploads/{{ item.audio_path }}" type="audio/wav">
+                        </audio>
+                    {% else %}
+                        <em>Không có</em>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.relative_phone %}
+                    <button class="btn btn-del" onclick="deleteRelative('{{ item.username }}', '{{ item.relative_phone }}')">Xóa Người Thân</button>
+                    {% endif %}
+                    <button class="btn btn-del" style="background:#7f1d1d;" onclick="deleteUser('{{ item.username }}')">Xóa User</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function editPassword(username) {
+    let newPass = prompt(`Nhập mật khẩu mới cho user [${username}]:`);
+    if (!newPass) return;
+    let fd = new FormData();
+    fd.append("username", username);
+    fd.append("new_password", newPass);
+    fetch('/api/update_user_password', { method: 'POST', body: fd })
+        .then(r => r.json()).then(d => { alert(d.message); location.reload(); });
+}
+
+function editPhone(username, oldPhone) {
+    let newPhone = prompt(`Đổi SĐT người thân [${oldPhone}] thành:`, oldPhone);
+    if (!newPhone || newPhone === oldPhone) return;
+    let fd = new FormData();
+    fd.append("username", username);
+    fd.append("old_phone", oldPhone);
+    fd.append("new_phone", newPhone);
+    fetch('/api/update_relative_phone', { method: 'POST', body: fd })
+        .then(r => r.json()).then(d => { alert(d.message); location.reload(); });
+}
+
+function deleteRelative(username, phone) {
+    if (!confirm(`Xóa người thân: ${phone}?`)) return;
+    let fd = new FormData();
+    fd.append("username", username);
+    fd.append("relative_phone", phone);
+    fetch('/api/delete_relative', { method: 'POST', body: fd }).then(() => location.reload());
+}
+
+function deleteUser(username) {
+    if (!confirm(`Cảnh báo: Xóa sạch tài khoản ${username}?`)) return;
+    let fd = new FormData();
+    fd.append("username", username);
+    fetch('/api/delete_user', { method: 'POST', body: fd }).then(() => location.reload());
+}
+</script>
+</body>
+</html>
