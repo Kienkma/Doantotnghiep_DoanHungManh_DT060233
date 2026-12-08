@@ -1,6 +1,0 @@
-Tên đăng nhập: admin
-
-Mật khẩu: adminpassword123
-cd "C:\Users\Admin\Desktop\backend"
-python app.py
-ngrok http 5000
