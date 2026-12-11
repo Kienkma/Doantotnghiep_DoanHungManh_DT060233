@@ -1,0 +1,10 @@
+cd /home/pd91812/Desktop/voice_security
+source venv/bin/activate
+python3 test_run.py
+arecord -D plughw:2,0 -f S16_LE -r 16000 -c 1 -d 8 real_mic_test.wav
+python3 pi_agent.py
+python3 pi_agent_2.py
+python3 test_15s_eval.py
+python3 test_15s_eval2.py
+python3 test_15s_eval3.py
+
